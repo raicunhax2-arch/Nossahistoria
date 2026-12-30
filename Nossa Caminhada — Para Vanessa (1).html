@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nossa Caminhada — Para Vanessa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: #0d1026;
+      font-family: 'Nunito', 'Inter', sans-serif;
+      touch-action: none;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(18, 20, 48, 0.80);
+      border: 1.5px solid rgba(248, 207, 160, 0.45);
+      box-shadow: 0 8px 28px rgba(5, 6, 20, 0.55);
+      backdrop-filter: blur(10px);
+    }
+    .action-btn {
+      transition: transform 0.1s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .action-btn:active {
+      transform: scale(0.92) translateY(2px);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 226, 153, 0.75), 0 6px 18px rgba(0,0,0,0.45); transform: scale(1); }
+      50% { box-shadow: 0 0 22px 6px rgba(255, 226, 153, 0.55), 0 6px 18px rgba(0,0,0,0.45); transform: scale(1.06); }
+    }
+    .bench-ready {
+      animation: pulseGlow 1.5s infinite ease-in-out;
+    }
+    #joystickBase {
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(16,18,44,0.68) 100%);
+      border: 2px solid rgba(248, 207, 160, 0.55);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.48), inset 0 0 18px rgba(255,226,153,0.12);
+      position: relative;
+      touch-action: none;
+    }
+    #joystickKnob {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #ffe6a8, #f2a9c4);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .letter-scroll { user-select: text; -webkit-user-select: text; }
+    .letter-scroll::-webkit-scrollbar { width: 6px; }
+    .letter-scroll::-webkit-scrollbar-thumb { background: #f8cfa0; border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <!-- Canvas Principal -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Tela Inicial -->
+  <div id="titleScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090b1d]/75 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 text-center text-white">
+      <div class="inline-flex items-center gap-2 px-3 py-1 mb-3 rounded-full bg-pink-400/20 border border-pink-300/50 text-pink-200 text-xs font-bold">
+        <span>🌙</span><span>De Janeiro até 27 de Dezembro</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black text-[#ffe6a8] tracking-tight mb-2">
+        Nossa Caminhada
+      </h1>
+      <p class="text-sm font-bold text-pink-200 mb-4">Para Vanessa, com todo o meu amor</p>
+      <p class="text-sm text-indigo-100/90 leading-relaxed mb-5">
+        Use o <strong>analógico redondo</strong> (ou WASD / setas) para passear livremente pela nossa cidade à noite. O <strong>Raí</strong> vai te seguir o tempo todo pelo caminho até o lago, o portão e o baú dos nossos <strong>5 meses</strong>.
+      </p>
+      <div class="flex flex-wrap justify-center gap-2 text-xs text-amber-100/90 mb-6">
+        <span class="px-2.5 py-1 rounded-full bg-white/10">🤗 Abraçar</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/10">😘 Beijinho</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/10">🪑 Sentar no Banco</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/10">💌 Carta Final</span>
+      </div>
+      <button id="startBtn" type="button" class="action-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#ffe299] to-[#ff9ec4] text-[#231426] font-extrabold text-base cursor-pointer">
+        Começar Nossa Caminhada ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- HUD Superior -->
+  <header id="hud" class="fixed top-0 left-0 right-0 z-20 hidden px-3 pt-3 pointer-events-none">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-2 text-white">
+        <span class="text-sm">💖</span>
+        <span id="collectCount" class="text-xs sm:text-sm font-extrabold text-[#ffe6a8]">0 / 8</span>
+      </div>
+
+      <div class="glass-panel rounded-2xl px-3.5 py-1.5 text-center max-w-[52%]">
+        <span id="locationBadge" class="text-xs sm:text-sm font-extrabold text-white truncate block">
+          Casa da Vanessa & Portão
+        </span>
+      </div>
+
+      <button id="musicBtn" type="button" class="action-btn pointer-events-auto glass-panel rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-bold text-[#ffe6a8] cursor-pointer">
+        🎵 Som OFF
+      </button>
+    </div>
+  </header>
+
+  <!-- Balão de Fala Flutuante (UI limpa no topo) -->
+  <div id="speechToast" class="fixed top-16 sm:top-[68px] left-1/2 -translate-x-1/2 z-20 hidden w-[92%] max-w-md pointer-events-none transition-all duration-300">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 text-center border-pink-300/60">
+      <div id="speechSpeaker" class="text-[11px] font-extrabold uppercase tracking-wider text-[#ffe6a8] mb-0.5"></div>
+      <div id="speechText" class="text-xs sm:text-sm font-bold text-white leading-snug"></div>
+    </div>
+  </div>
+
+  <!-- Analógico Redondo (Canto Inferior Esquerdo) -->
+  <div id="joystickWrap" class="fixed bottom-5 left-5 z-30 hidden">
+    <div id="joystickBase">
+      <div id="joystickKnob"></div>
+    </div>
+  </div>
+
+  <!-- Botões de Ação (Canto Inferior Direito) -->
+  <div id="actionButtons" class="fixed bottom-5 right-4 z-30 hidden flex flex-col items-end gap-2.5">
+    <button id="letterBtn" type="button" class="hidden action-btn bench-ready px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#ffe6a8] to-[#f4b942] text-[#2a1904] font-extrabold text-xs sm:text-sm cursor-pointer">
+      💌 Abrir Carta (27/12)
+    </button>
+    <button id="benchBtn" type="button" class="action-btn px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#67c3e6] to-[#4c86d9] text-white border border-sky-200/70 font-extrabold text-xs sm:text-sm cursor-pointer">
+      🪑 Sentar no Banco
+    </button>
+    <div class="flex items-center gap-2">
+      <button id="kissBtn" type="button" class="action-btn px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#ffe09e] to-[#f7b267] text-[#2c1905] border border-amber-100/80 font-extrabold text-xs sm:text-sm cursor-pointer">
+        😘 Beijinho
+      </button>
+      <button id="hugBtn" type="button" class="action-btn px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#ff7eb3] to-[#d9468f] text-white border border-pink-200/80 font-extrabold text-xs sm:text-sm cursor-pointer">
+        🤗 Abraçar
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal da Carta Final -->
+  <div id="letterModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#070818]/80 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-5 sm:p-6 text-white max-h-[88vh] flex flex-col">
+      <div class="text-center mb-3">
+        <div class="text-xs font-extrabold text-pink-300 uppercase tracking-wider mb-1">27 de Dezembro • 5 Meses Juntos</div>
+        <h2 class="text-xl sm:text-2xl font-black text-[#ffe6a8]">Carta Aberta para Vanessa 💌</h2>
+      </div>
+      <div class="letter-scroll overflow-y-auto pr-2 space-y-3 text-sm text-indigo-50 leading-relaxed bg-white/5 border border-amber-200/25 rounded-2xl p-4 mb-4 flex-1">
+        <p><strong>Meu amor,</strong></p>
+        <p>Tudo começou em janeiro, quando eu estava passando por muitas dores, traumas e me sentia muito perdido. Até que perto de abril eu comecei a notar uma menina diferente: você, Vanessa. Um pedido pra seguir, você seguiu de volta, curtidas, respostas nos stories e uma chuva de reels que virou a melhor parte do meu dia.</p>
+        <p>A gente foi conversando, às vezes se estressando um com o outro, até que eu criei coragem e te chamei pra sair. Do primeiro encontro perto do Mercadinho Verde, passando pela Prefeitura e Correios até a Praça da Lagoa, aquele banco de madeira em frente à água, a feira coberta, o portão da sua casa e até o abraço mal abraçado que virou risada... a gente nunca mais se separou.</p>
+        <p>Em junho eu te pedi em namoro e você aceitou. O primeiro dia foi meio caótico de tanta vergonha e timidez, parecíamos dois desconhecidos, mas fomos vencendo isso juntos. Vieram o primeiro, segundo, terceiro, quarto mês... com inseguranças, brigas bestas e traumas do passado tentando atrapalhar, mas a gente nunca desistiu um do outro.</p>
+        <p>Hoje, dia <strong>27 de dezembro</strong>, completamos <strong>5 meses</strong> juntos, graças a Deus! Eu sei que às vezes a vida pesa e o futuro parece incerto, mas quero que você nunca esqueça: <strong>eu jamais vou soltar a sua mão</strong>.</p>
+        <p>Eu sou seu namorado, seu companheiro e o seu porto seguro no fim da noite. Você foi a minha oração. Nunca desista dos seus sonhos, porque você é linda, incrível, inteligente, esforçada, dedicada, de coração bondoso e alma nobre. Eu sou seu maior fã e deposito toda a minha fé em você e em Deus.</p>
+        <p class="text-[#ffe6a8] font-extrabold text-base pt-1">Eu te amo muito, meu amor! Fica com Deus. Estou aqui para tudo que você precisar, sempre. ❤️</p>
+      </div>
+      <button id="closeLetterBtn" type="button" class="action-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#ffe299] to-[#ff9ec4] text-[#231426] font-extrabold text-sm cursor-pointer">
+        Fechar e Continuar Passeando 🥰
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * CANVAS & RESPONSIVIDADE
+     *************************************************************************/
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = window.innerWidth;
+    let ch = window.innerHeight;
+
+    function resize() {
+      cw = canvas.width = window.innerWidth;
+      ch = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    /*************************************************************************
+     * ÁUDIO SUAVE (CAIXINHA DE MÚSICA VIA WEB AUDIO API)
+     *************************************************************************/
+    let audioCtx = null;
+    let musicOn = false;
+    let musicTimer = null;
+    let chordStep = 0;
+    const chords = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [196.00, 246.94, 293.66, 349.23]  // G7
+    ];
+
+    function playTone(freq, dur = 0.25, type = 'sine', vol = 0.04, delay = 0) {
+      if (!audioCtx || !musicOn) return;
+      try {
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (_) {}
+    }
+
+    function sfxCollect() { playTone(659.25, 0.11, 'sine', 0.05); playTone(880, 0.2, 'sine', 0.045, 0.06); }
+    function sfxHug() { playTone(440, 0.28, 'sine', 0.05); playTone(554.37, 0.3, 'sine', 0.045, 0.08); playTone(659.25, 0.35, 'sine', 0.04, 0.16); }
+    function sfxKiss() { playTone(987.77, 0.12, 'sine', 0.045); playTone(1318.5, 0.22, 'sine', 0.035, 0.06); }
+    function sfxSit() { playTone(392, 0.18, 'triangle', 0.04); playTone(523.25, 0.28, 'sine', 0.04, 0.08); }
+
+    function toggleMusic() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      musicOn = !musicOn;
+      document.getElementById('musicBtn').textContent = musicOn ? '🎵 Som ON' : '🎵 Som OFF';
+      if (musicOn) {
+        musicTimer = setInterval(() => {
+          const chrd = chords[Math.floor(chordStep / 4) % chords.length];
+          const note = chrd[chordStep % 4];
+          playTone(note * 2, 0.55, 'sine', 0.028);
+          if (chordStep % 4 === 0) playTone(chrd[0], 1.15, 'triangle', 0.016);
+          chordStep++;
+        }, 380);
+      } else {
+        clearInterval(musicTimer);
+      }
+    }
+    document.getElementById('musicBtn').addEventListener('click', toggleMusic);
+
+    /*************************************************************************
+     * MUNDO TOP-DOWN 2.5D (CIDADE ACONCHEGANTE)
+     *************************************************************************/
+    const WORLD_W = 2400;
+    const WORLD_H = 1650;
+
+    // Locais do mapa
+    const places = [
+      { id: 'casa', name: 'Casa da Vanessa & Portão', x: 380, y: 1200, w: 230, h: 140, color: '#5c3b6b', roof: '#372142', label: 'CASA DA VANESSA' },
+      { id: 'feira', name: 'Feira Coberta', x: 860, y: 1220, w: 260, h: 110, color: '#6f483b', roof: '#8f5f4e', label: 'FEIRA COBERTA' },
+      { id: 'mercadinho', name: 'Mercadinho Verde', x: 520, y: 760, w: 220, h: 130, color: '#1e6b48', roof: '#12422c', label: 'MERCADINHO VERDE' },
+      { id: 'prefeitura', name: 'Prefeitura', x: 1080, y: 560, w: 260, h: 140, color: '#453875', roof: '#271f47', label: 'PREFEITURA' },
+      { id: 'correios', name: 'Correios', x: 1480, y: 690, w: 200, h: 120, color: '#634978', roof: '#3a294a', label: 'CORREIOS' },
+      { id: 'banheiros', name: 'Banheiros da Praça', x: 1580, y: 1180, w: 130, h: 86, color: '#3b5778', roof: '#22354a', label: 'BANHEIROS' },
+      { id: 'casinha', name: 'Casinha da Praça', x: 2020, y: 1190, w: 140, h: 96, color: '#6b4250', roof: '#3e232c', label: 'CASINHA' }
+    ];
+
+    // Portão da Casa da Vanessa
+    const gatePos = { x: 495, y: 1345 };
+
+    // Lago e Banco da Praça da Lagoa
+    const lake = { x: 1860, y: 920, rx: 230, ry: 125 };
+    const bench = { x: 1860, y: 1082, w: 92, h: 28 };
+
+    // Baú de 27 de Dezembro (5 meses)
+    const chest = { x: 2080, y: 815, r: 30 };
+
+    // Postes iluminados ao longo do caminho
+    const lamps = [
+      { x: 430, y: 1320 }, { x: 690, y: 1290 }, { x: 640, y: 920 },
+      { x: 960, y: 740 }, { x: 1360, y: 740 }, { x: 1620, y: 980 },
+      { x: 1860, y: 1130 }, { x: 2060, y: 920 }, { x: 1240, y: 1260 }
+    ];
+
+    // Árvores decorativas
+    const trees = [
+      { x: 230, y: 1120 }, { x: 250, y: 1360 }, { x: 740, y: 1110 },
+      { x: 340, y: 720 }, { x: 820, y: 660 }, { x: 1380, y: 540 },
+      { x: 1760, y: 650 }, { x: 2150, y: 700 }, { x: 2210, y: 1020 },
+      { x: 1710, y: 1320 }, { x: 1180, y: 1360 }, { x: 1460, y: 1080 }
+    ];
+
+    // Caminho suave conectando todos os lugares
+    const pathPoints = [
+      { x: 495, y: 1360 }, { x: 510, y: 1150 }, { x: 620, y: 930 },
+      { x: 780, y: 790 }, { x: 1080, y: 750 }, { x: 1420, y: 810 },
+      { x: 1640, y: 960 }, { x: 1860, y: 1105 }, { x: 2040, y: 1020 },
+      { x: 1600, y: 1140 }, { x: 1220, y: 1280 }, { x: 860, y: 1320 },
+      { x: 495, y: 1360 }
+    ];
+
+    // Coletáveis espalhados pelo caminho (contam a história real)
+    const collectibles = [
+      { x: 530, y: 1190, icon: '💌', speaker: 'JANEIRO', text: 'Eu estava perdido, cheio de dores e traumas... até você aparecer na minha vida.', got: false },
+      { x: 635, y: 935, icon: '📱', speaker: 'ABRIL • INSTAGRAM', text: 'Um pedido pra seguir, curtidas, stories e uma chuva de Reels sem fim!', got: false },
+      { x: 775, y: 800, icon: '💖', speaker: 'MERCADINHO VERDE', text: 'Nosso primeiro encontro começou aqui. Desde esse dia nunca mais nos separamos!', got: false },
+      { x: 1090, y: 745, icon: '✨', speaker: 'PREFEITURA', text: 'Caminhando lado a lado, às vezes com timidez, às vezes rindo das nossas bobeiras.', got: false },
+      { x: 1440, y: 820, icon: '💬', speaker: 'CORREIOS', text: 'A gente superou inseguranças, brigas bestas e aprendeu a cuidar um do outro.', got: false },
+      { x: 1730, y: 1085, icon: '🌙', speaker: 'PRAÇA DA LAGOA', text: 'Chegamos no banco em frente à lagoa! Aperte "Sentar no Banco" pra curtir a vista.', got: false },
+      { x: 1210, y: 1285, icon: '🫂', speaker: 'FEIRA COBERTA', text: 'Voltando pra casa juntos: eu nunca vou soltar a sua mão por nada nessa vida.', got: false },
+      { x: 2040, y: 860, icon: '🎆', speaker: '27 DE DEZEMBRO', text: '5 meses juntos! Abra o baú dourado aqui perto para ler a sua carta.', got: false }
+    ];
+
+    /*************************************************************************
+     * ESTADO DO JOGO
+     *************************************************************************/
+    const state = {
+      started: false,
+      camX: 0,
+      camY: 0,
+      toastTimer: 0,
+      collected: 0,
+      sitting: false,
+      benchChatIdx: 0,
+      benchChatTimer: 0,
+      actionAnim: null, // { type: 'hug'|'kiss', timer: number }
+      particles: [],
+      fireworks: [],
+      fwTimer: 0
+    };
+
+    const vanessa = {
+      x: 495, y: 1385, facing: 1, stepPhase: 0, blush: 0
+    };
+    const rai = {
+      x: 438, y: 1392, facing: 1, stepPhase: 0, blush: 0
+    };
+
+    const benchChats = [
+      { speaker: 'NO BANCO DA LAGOA 🌙', text: 'Que paz sentar aqui com você olhando o reflexo da lua na água...' },
+      { speaker: 'RAÍ', text: 'Lembra da nossa vergonha no primeiro dia? E até daquela hora que atrapalharam a gente conversando? kkk' },
+      { speaker: 'VANESSA', text: 'E você me abraçando mal abraçada no começo! Ainda bem que aprendeu depois, viu?' },
+      { speaker: 'RAÍ', text: 'Você é o meu porto seguro, Vanessa. Quando quiser levantar, é só apertar "Levantar". ❤️' }
+    ];
+
+    const keys = { up: false, down: false, left: false, right: false };
+    const joy = { active: false, dx: 0, dy: 0, maxR: 38 };
+
+    /*************************************************************************
+     * UI HELPERS
+     *************************************************************************/
+    const speechToast = document.getElementById('speechToast');
+    const speechSpeaker = document.getElementById('speechSpeaker');
+    const speechText = document.getElementById('speechText');
+    const benchBtn = document.getElementById('benchBtn');
+    const letterBtn = document.getElementById('letterBtn');
+    const locationBadge = document.getElementById('locationBadge');
+
+    function showToast(speaker, text, dur = 4.6) {
+      speechSpeaker.textContent = speaker;
+      speechText.textContent = text;
+      speechToast.classList.remove('hidden');
+      state.toastTimer = dur;
+    }
+
+    function spawnParticles(x, y, chars, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6;
+        const s = 40 + Math.random() * 85;
+        state.particles.push({
+          x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+          life: 0, maxLife: 0.9 + Math.random() * 0.5,
+          char: chars[Math.floor(Math.random() * chars.length)],
+          size: 16 + Math.floor(Math.random() * 8)
+        });
+      }
+    }
+
+    function spawnFirework() {
+      const fx = lake.x + (Math.random() - 0.5) * 340;
+      const fy = lake.y - 120 - Math.random() * 90;
+      const cols = ['#ffe6a8', '#ff85b7', '#b5a6ff', '#7ee8fa'];
+      const color = cols[Math.floor(Math.random() * cols.length)];
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI * 2 * i) / 16;
+        const s = 55 + Math.random() * 65;
+        state.fireworks.push({ x: fx, y: fy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, maxLife: 1.0, color });
+      }
+    }
+
+    function updateLocationName() {
+      let best = 'Caminho Iluminado';
+      let bestD = 9999;
+      for (const p of places) {
+        const d = Math.hypot(vanessa.x - (p.x + p.w / 2), vanessa.y - (p.y + p.h / 2));
+        if (d < 220 && d < bestD) { bestD = d; best = p.name; }
+      }
+      if (Math.hypot(vanessa.x - bench.x, vanessa.y - bench.y) < 170) best = 'Praça da Lagoa • Banco';
+      if (Math.hypot(vanessa.x - gatePos.x, vanessa.y - gatePos.y) < 120) best = 'Casa da Vanessa & Portão';
+      locationBadge.textContent = best;
+    }
+
+    /*************************************************************************
+     * AÇÕES: ABRAÇAR, BEIJINHO, SENTAR NO BANCO
+     *************************************************************************/
+    function doHug() {
+      sfxHug();
+      state.actionAnim = { type: 'hug', timer: 1.6 };
+      vanessa.blush = 1; rai.blush = 1;
+      spawnParticles((vanessa.x + rai.x) / 2, (vanessa.y + rai.y) / 2 - 58, ['❤️', '🤗', '✨'], 12);
+      if (Math.hypot(vanessa.x - gatePos.x, vanessa.y - gatePos.y) < 150) {
+        showToast('ABRAÇO NO PORTÃO 🚪', 'Aquele abraço no portão da sua casa onde dá vontade de não ir embora nunca mais! ❤️', 5);
+      } else {
+        showToast('ABRAÇO QUENTINHO 🤗', 'Chega de abraço mal abraçado! Agora é abraço apertado de quem nunca vai soltar sua mão.', 4.6);
+      }
+    }
+
+    function doKiss() {
+      sfxKiss();
+      state.actionAnim = { type: 'kiss', timer: 1.35 };
+      vanessa.blush = 1; rai.blush = 1;
+      spawnParticles((vanessa.x + rai.x) / 2, (vanessa.y + rai.y) / 2 - 66, ['😘', '💕', '💖'], 12);
+      showToast('BEIJINHO FOFO 😘', 'Um beijinho bem carinhoso pra deixar seu coração quentinho, meu amor!', 4.2);
+    }
+
+    function toggleBenchSit() {
+      if (state.sitting) {
+        // Levantar
+        state.sitting = false;
+        vanessa.y = bench.y + 38;
+        rai.y = bench.y + 38;
+        vanessa.x = bench.x - 24;
+        rai.x = bench.x + 28;
+        benchBtn.textContent = '🪑 Sentar no Banco';
+        showToast('LEVANTAMOS!', 'Agora vocês podem continuar passeando pela praça ou voltar pro portão!', 3.2);
+        return;
+      }
+
+      // Se estiver longe do banco, avisa onde fica (mas facilita: guia suavemente se estiver perto)
+      const dist = Math.hypot(vanessa.x - bench.x, vanessa.y - bench.y);
+      if (dist > 155) {
+        showToast('BANCO DA LAGOA', 'Caminhe até o banco de madeira em frente à Praça da Lagoa (à direita) para sentarem juntos!', 3.8);
+        return;
+      }
+
+      sfxSit();
+      state.sitting = true;
+      state.actionAnim = null;
+      vanessa.x = bench.x - 22;
+      vanessa.y = bench.y + 2;
+      rai.x = bench.x + 22;
+      rai.y = bench.y + 2;
+      vanessa.facing = 1;
+      rai.facing = -1;
+      state.benchChatIdx = 0;
+      state.benchChatTimer = 4.4;
+      benchBtn.textContent = '🚶 Levantar';
+      showToast(benchChats[0].speaker, benchChats[0].text, 4.4);
+      spawnParticles(bench.x, bench.y - 54, ['🌙', '💖', '✨'], 10);
+    }
+
+    document.getElementById('hugBtn').addEventListener('click', doHug);
+    document.getElementById('kissBtn').addEventListener('click', doKiss);
+    benchBtn.addEventListener('click', toggleBenchSit);
+    letterBtn.addEventListener('click', () => {
+      document.getElementById('letterModal').classList.remove('hidden');
+      document.getElementById('letterModal').classList.add('flex');
+      spawnFirework();
+    });
+    document.getElementById('closeLetterBtn').addEventListener('click', () => {
+      document.getElementById('letterModal').classList.add('hidden');
+      document.getElementById('letterModal').classList.remove('flex');
+    });
+
+    /*************************************************************************
+     * ANALÓGICO REDONDO (TOUCH + MOUSE)
+     *************************************************************************/
+    const joyBase = document.getElementById('joystickBase');
+    const joyKnob = document.getElementById('joystickKnob');
+
+    function handleJoyMove(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > joy.maxR) {
+        dx = (dx / dist) * joy.maxR;
+        dy = (dy / dist) * joy.maxR;
+      }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joy.dx = dx / joy.maxR;
+      joy.dy = dy / joy.maxR;
+    }
+
+    function resetJoy() {
+      joy.active = false;
+      joy.dx = 0; joy.dy = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+
+    joyBase.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      joy.active = true;
+      handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    joyBase.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (joy.active) handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    joyBase.addEventListener('touchend', resetJoy);
+    joyBase.addEventListener('touchcancel', resetJoy);
+
+    joyBase.addEventListener('mousedown', (e) => {
+      joy.active = true;
+      handleJoyMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (joy.active) handleJoyMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', resetJoy);
+
+    // Teclado
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    /*************************************************************************
+     * DESENHO DOS PERSONAGENS (VANESSA + RAÍ)
+     *************************************************************************/
+    function drawVanessa(sx, sy, facing, stepPhase, blush, sitting = false, lean = 0) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(facing, 1);
+
+      const bob = sitting ? 0 : -Math.abs(Math.cos(stepPhase)) * 3.5;
+      const swing = sitting ? 0 : Math.sin(stepPhase);
+
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, bob + (sitting ? 6 : 0));
+      ctx.rotate(lean);
+
+      // Cabelo cacheado longo bem volumoso (camada de trás)
+      ctx.fillStyle = '#180f12';
+      ctx.beginPath(); ctx.ellipse(-2, -52, 22, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#26181c';
+      const curls = [
+        [-19, -48, 10], [-21, -35, 11], [-19, -22, 10], [-13, -13, 8],
+        [14, -46, 8], [15, -33, 8], [11, -22, 7],
+        [-10, -68, 9], [0, -73, 10], [10, -68, 9]
+      ];
+      for (const [cx, cy, r] of curls) {
+        const sway = sitting ? 0 : Math.sin(stepPhase * 0.7 + cy * 0.1) * 1.5;
+        ctx.beginPath(); ctx.arc(cx + sway, cy, r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Pernas + chinelo branco
+      if (sitting) {
+        ctx.fillStyle = '#eab38c';
+        ctx.fillRect(-10, -14, 20, 8);
+        ctx.fillStyle = '#d99e75';
+        ctx.fillRect(-9, -8, 7, 10);
+        ctx.fillRect(2, -8, 7, 10);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-10, 0, 10, 4);
+        ctx.fillRect(1, 0, 10, 4);
+      } else {
+        const lr = swing * 0.4;
+        ctx.save(); ctx.translate(-5, -16); ctx.rotate(-lr);
+        ctx.fillStyle = '#d99e75'; ctx.fillRect(-3.5, 0, 7, 15);
+        ctx.fillStyle = '#f9f6f0'; ctx.fillRect(-3.5, 13, 10, 4);
+        ctx.restore();
+
+        ctx.save(); ctx.translate(5, -16); ctx.rotate(lr);
+        ctx.fillStyle = '#eab38c'; ctx.fillRect(-3.5, 0, 7, 15);
+        ctx.fillStyle = '#fff'; ctx.fillRect(-3.5, 13, 10, 4);
+        ctx.restore();
+      }
+
+      // Vestido marrom tomara-que-caia
+      ctx.fillStyle = '#4a261b';
+      ctx.beginPath();
+      ctx.moveTo(-11, -42); ctx.lineTo(11, -42);
+      ctx.lineTo(14, -12); ctx.lineTo(-14, -12);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#5e3224';
+      ctx.fillRect(-10, -41, 20, 10);
+
+      // Colo + colar de cadeado dourado
+      ctx.fillStyle = '#eab38c';
+      ctx.fillRect(-8, -49, 16, 8);
+      ctx.strokeStyle = '#ffe299'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -45, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.fillStyle = '#ffe299'; ctx.fillRect(-2.5, -41, 5, 5);
+
+      // Rosto
+      ctx.fillStyle = '#f0ba94';
+      ctx.beginPath(); ctx.ellipse(2, -57, 12.5, 13.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1d1212'; ctx.fillRect(4, -60, 4.5, 5.5);
+      ctx.fillStyle = '#fff'; ctx.fillRect(5.5, -59, 2, 2);
+      ctx.fillStyle = '#180f12'; ctx.fillRect(3, -63, 7, 2);
+      ctx.fillStyle = `rgba(255, 115, 165, ${0.42 + blush * 0.45})`;
+      ctx.beginPath(); ctx.ellipse(2, -52, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c45b6e'; ctx.fillRect(6, -51, 4, 2);
+
+      // Cabelo cacheado da frente / topo (bem cheio!)
+      ctx.fillStyle = '#180f12';
+      ctx.beginPath();
+      ctx.arc(-2, -68, 10.5, 0, Math.PI * 2);
+      ctx.arc(8, -68, 8.5, 0, Math.PI * 2);
+      ctx.arc(-11, -61, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#302025';
+      ctx.beginPath();
+      ctx.arc(-4, -70, 3.8, 0, Math.PI * 2);
+      ctx.arc(6, -70, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawRai(sx, sy, facing, stepPhase, blush, sitting = false, lean = 0) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(facing, 1);
+
+      const bob = sitting ? 0 : -Math.abs(Math.cos(stepPhase)) * 3.2;
+      const swing = sitting ? 0 : Math.sin(stepPhase);
+
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, bob + (sitting ? 6 : 0));
+      ctx.rotate(lean);
+
+      // Pernas + chinelo branco
+      if (sitting) {
+        ctx.fillStyle = '#d5be99'; ctx.fillRect(-11, -18, 22, 10);
+        ctx.fillStyle = '#e5a97f'; ctx.fillRect(-9, -8, 7, 10); ctx.fillRect(2, -8, 7, 10);
+        ctx.fillStyle = '#fff'; ctx.fillRect(-10, 0, 10, 4); ctx.fillRect(1, 0, 10, 4);
+      } else {
+        const lr = swing * 0.38;
+        ctx.save(); ctx.translate(-5, -16); ctx.rotate(-lr);
+        ctx.fillStyle = '#d4956a'; ctx.fillRect(-3.5, 0, 7, 15);
+        ctx.fillStyle = '#f5f2ed'; ctx.fillRect(-3.5, 13, 10, 4);
+        ctx.restore();
+
+        ctx.save(); ctx.translate(5, -16); ctx.rotate(lr);
+        ctx.fillStyle = '#e5a97f'; ctx.fillRect(-3.5, 0, 7, 15);
+        ctx.fillStyle = '#fff'; ctx.fillRect(-3.5, 13, 10, 4);
+        ctx.restore();
+      }
+
+      // Bermuda cargo bege
+      ctx.fillStyle = '#d5be99'; ctx.fillRect(-12, -28, 24, 14);
+      ctx.fillStyle = '#b99f77'; ctx.fillRect(-13, -24, 5, 6); ctx.fillRect(8, -24, 5, 6);
+
+      // Moletom azul-marinho
+      ctx.fillStyle = '#182850'; ctx.fillRect(-13, -50, 26, 24);
+      ctx.fillStyle = '#111d3a'; ctx.fillRect(-7, -38, 14, 9);
+      ctx.fillStyle = '#2e4782'; ctx.fillRect(-4, -50, 2, 8); ctx.fillRect(2, -50, 2, 8);
+
+      // Cabeça
+      ctx.fillStyle = '#eab086';
+      ctx.beginPath(); ctx.ellipse(2, -60, 12.5, 13.5, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Cabelo cacheado curto
+      ctx.fillStyle = '#181210';
+      ctx.beginPath();
+      ctx.arc(-5, -70, 7.5, 0, Math.PI * 2);
+      ctx.arc(3, -72, 8, 0, Math.PI * 2);
+      ctx.arc(10, -67, 6.5, 0, Math.PI * 2);
+      ctx.arc(-10, -63, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Olho, blush, bigode/cavanhaque
+      ctx.fillStyle = '#1d1212'; ctx.fillRect(4, -62, 4.5, 5);
+      ctx.fillStyle = '#fff'; ctx.fillRect(5.5, -61, 2, 2);
+      if (blush > 0) {
+        ctx.fillStyle = `rgba(255, 115, 165, ${blush * 0.55})`;
+        ctx.beginPath(); ctx.ellipse(2, -54, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#241b19'; ctx.fillRect(4, -54, 8, 2); ctx.fillRect(5, -49, 6, 3);
+
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * LOOP DE RENDERIZAÇÃO (TOP-DOWN 2.5D)
+     *************************************************************************/
+    function drawWorld(t) {
+      // Gramado noturno suave
+      ctx.fillStyle = '#1a363c';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const camX = state.camX;
+      const camY = state.camY;
+
+      // Textura sutil de grama em blocos
+      const tile = 80;
+      const sx0 = Math.floor(camX / tile) * tile;
+      const sy0 = Math.floor(camY / tile) * tile;
+      ctx.fillStyle = 'rgba(255,255,255,0.02)';
+      for (let gx = sx0; gx < camX + cw + tile; gx += tile) {
+        for (let gy = sy0; gy < camY + ch + tile; gy += tile) {
+          if (((gx + gy) / tile) % 2 === 0) ctx.fillRect(gx - camX, gy - camY, tile, tile);
+        }
+      }
+
+      // Caminho iluminado
+      ctx.save();
+      ctx.translate(-camX, -camY);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(248, 207, 160, 0.22)';
+      ctx.lineWidth = 104;
+      ctx.beginPath();
+      pathPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+
+      ctx.strokeStyle = '#6e5c56';
+      ctx.lineWidth = 76;
+      ctx.beginPath();
+      pathPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 234, 184, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 16]);
+      ctx.beginPath();
+      pathPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Lago da Praça da Lagoa (com reflexo da lua)
+      ctx.fillStyle = '#1b496e';
+      ctx.beginPath(); ctx.ellipse(lake.x, lake.y, lake.rx, lake.ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5f9bc4'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 240, 190, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(lake.x + 25 + Math.sin(t * 2) * 8, lake.y - 18, 42, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Parquinho simples (balanço)
+      ctx.strokeStyle = '#d9b589'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(1940, 1140); ctx.lineTo(1970, 1085); ctx.lineTo(2000, 1140);
+      ctx.stroke();
+
+      // Prédios 2.5D
+      for (const p of places) {
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.fillRect(p.x + 8, p.y + 12, p.w, p.h);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = p.roof;
+        ctx.fillRect(p.x - 6, p.y - 14, p.w + 12, 34);
+        // Janelas iluminadas
+        ctx.fillStyle = '#ffe8a8';
+        for (let wx = 20; wx < p.w - 30; wx += 44) {
+          ctx.fillRect(p.x + wx, p.y + 42, 20, 22);
+        }
+        // Placa
+        ctx.fillStyle = 'rgba(15, 16, 40, 0.85)';
+        ctx.fillRect(p.x + 12, p.y - 6, p.w - 24, 22);
+        ctx.fillStyle = '#ffe6a8';
+        ctx.font = 'bold 11px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, p.x + p.w / 2, p.y + 9);
+      }
+
+      // Portão da Casa da Vanessa
+      ctx.fillStyle = '#2d283d';
+      ctx.fillRect(gatePos.x - 42, gatePos.y - 24, 8, 28);
+      ctx.fillRect(gatePos.x + 34, gatePos.y - 24, 8, 28);
+      ctx.fillStyle = '#f8cfa0';
+      ctx.fillRect(gatePos.x - 42, gatePos.y - 16, 84, 4);
+
+      // Banco de madeira da Praça da Lagoa (destaque aconchegante)
+      const nearBench = Math.hypot(vanessa.x - bench.x, vanessa.y - bench.y) < 155;
+      if (nearBench && !state.sitting) {
+        ctx.fillStyle = `rgba(255, 230, 168, ${0.22 + Math.sin(t * 5) * 0.1})`;
+        ctx.beginPath(); ctx.ellipse(bench.x, bench.y + 4, 68, 30, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(bench.x - 48, bench.y + 8, 96, 12);
+      ctx.fillStyle = '#6b3e26';
+      ctx.fillRect(bench.x - 46, bench.y - 16, 92, 10); // encosto
+      ctx.fillStyle = '#8d5536';
+      ctx.fillRect(bench.x - 46, bench.y - 4, 92, 14); // assento
+      ctx.fillStyle = '#3d2518';
+      ctx.fillRect(bench.x - 38, bench.y + 8, 6, 8);
+      ctx.fillRect(bench.x + 32, bench.y + 8, 6, 8);
+
+      // Baú de 27 de Dezembro (5 meses)
+      ctx.fillStyle = 'rgba(255, 230, 168, 0.25)';
+      ctx.beginPath(); ctx.arc(chest.x, chest.y, 38 + Math.sin(t * 4) * 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a5022'; ctx.fillRect(chest.x - 22, chest.y - 16, 44, 30);
+      ctx.fillStyle = '#ffe6a8'; ctx.fillRect(chest.x - 24, chest.y - 4, 48, 5);
+      ctx.fillRect(chest.x - 4, chest.y - 8, 8, 10);
+      ctx.font = 'bold 11px Nunito, sans-serif';
+      ctx.fillStyle = '#ffe6a8'; ctx.textAlign = 'center';
+      ctx.fillText('27/12 • 5 Meses', chest.x, chest.y - 24);
+
+      // Árvores
+      for (const tr of trees) {
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.ellipse(tr.x, tr.y + 10, 32, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#5c3c28'; ctx.fillRect(tr.x - 7, tr.y - 22, 14, 30);
+        ctx.fillStyle = '#256b50';
+        ctx.beginPath(); ctx.arc(tr.x, tr.y - 38, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#368c69';
+        ctx.beginPath(); ctx.arc(tr.x - 8, tr.y - 45, 20, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Coletáveis brilhantes pelo caminho
+      for (const c of collectibles) {
+        if (c.got) continue;
+        const bob = Math.sin(t * 3.5 + c.x) * 5;
+        ctx.fillStyle = 'rgba(255, 210, 230, 0.25)';
+        ctx.beginPath(); ctx.arc(c.x, c.y + bob, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.icon, c.x, c.y + bob);
+      }
+
+      // Ordenação por Y para profundidade 2.5D
+      let vLean = 0, rLean = 0;
+      if (state.actionAnim) { vLean = 0.16; rLean = 0.16; }
+
+      const actors = [
+        { y: rai.y, draw: () => drawRai(rai.x, rai.y, rai.facing, rai.stepPhase, rai.blush, state.sitting, rLean) },
+        { y: vanessa.y, draw: () => drawVanessa(vanessa.x, vanessa.y, vanessa.facing, vanessa.stepPhase, vanessa.blush, state.sitting, vLean) }
+      ].sort((a, b) => a.y - b.y);
+      actors.forEach(a => a.draw());
+
+      // Postes e brilho quente
+      for (const lp of lamps) {
+        const lg = ctx.createRadialGradient(lp.x, lp.y - 48, 4, lp.x, lp.y - 48, 110);
+        lg.addColorStop(0, 'rgba(255, 232, 168, 0.34)');
+        lg.addColorStop(1, 'rgba(255, 232, 168, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(lp.x, lp.y - 48, 110, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22213b'; ctx.fillRect(lp.x - 3, lp.y - 52, 6, 52);
+        ctx.fillStyle = '#fff5cc'; ctx.fillRect(lp.x - 5, lp.y - 58, 10, 8);
+      }
+
+      // Partículas
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, 1 - pt.life / pt.maxLife);
+        ctx.font = `${pt.size}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(pt.char, pt.x, pt.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // Fogos sobre a lagoa
+      for (const fw of state.fireworks) {
+        ctx.globalAlpha = Math.max(0, 1 - fw.life / fw.maxLife);
+        ctx.fillStyle = fw.color;
+        ctx.fillRect(fw.x, fw.y, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * UPDATE & GAME LOOP
+     *************************************************************************/
+    let last = performance.now();
+    function update(dt) {
+      if (!state.started) return;
+
+      if (state.toastTimer > 0) {
+        state.toastTimer -= dt;
+        if (state.toastTimer <= 0) speechToast.classList.add('hidden');
+      }
+
+      if (state.sitting) {
+        // Conversa automática fofa no banco da lagoa
+        state.benchChatTimer -= dt;
+        if (state.benchChatTimer <= 0) {
+          state.benchChatIdx = (state.benchChatIdx + 1) % benchChats.length;
+          const chat = benchChats[state.benchChatIdx];
+          showToast(chat.speaker, chat.text, 4.8);
+          state.benchChatTimer = 5.0;
+        }
+      } else if (state.actionAnim) {
+        state.actionAnim.timer -= dt;
+        const mx = (vanessa.x + rai.x) / 2;
+        const my = (vanessa.y + rai.y) / 2;
+        vanessa.x += (mx - 15 - vanessa.x) * 0.16;
+        vanessa.y += (my - vanessa.y) * 0.16;
+        rai.x += (mx + 15 - rai.x) * 0.16;
+        rai.y += (my - rai.y) * 0.16;
+        vanessa.facing = 1; rai.facing = -1;
+        if (state.actionAnim.timer <= 0) state.actionAnim = null;
+      } else {
+        // Movimento 360° (Analógico + Teclado)
+        let ix = joy.dx + (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        let iy = joy.dy + (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+        const mag = Math.hypot(ix, iy);
+        if (mag > 1) { ix /= mag; iy /= mag; }
+
+        const speed = 225;
+        vanessa.x = Math.max(80, Math.min(WORLD_W - 80, vanessa.x + ix * speed * dt));
+        vanessa.y = Math.max(120, Math.min(WORLD_H - 80, vanessa.y + iy * speed * dt));
+
+        // Evita andar dentro do lago
+        const lx = (vanessa.x - lake.x) / (lake.rx + 14);
+        const ly = (vanessa.y - lake.y) / (lake.ry + 14);
+        const ld = Math.hypot(lx, ly);
+        if (ld < 1 && ld > 0.01) {
+          vanessa.x = lake.x + (lx / ld) * (lake.rx + 16);
+          vanessa.y = lake.y + (ly / ld) * (lake.ry + 16);
+        }
+
+        if (mag > 0.08) {
+          if (Math.abs(ix) > 0.08) vanessa.facing = ix >= 0 ? 1 : -1;
+          vanessa.stepPhase += dt * 10 * Math.min(1, mag);
+        }
+
+        // Raí segue Vanessa suavemente atrás
+        const targetDist = 54;
+        const dx = vanessa.x - rai.x;
+        const dy = vanessa.y - rai.y;
+        const d = Math.hypot(dx, dy);
+        if (d > targetDist) {
+          const pull = (d - targetDist) * 0.12;
+          rai.x += (dx / d) * pull * (dt * 60);
+          rai.y += (dy / d) * pull * (dt * 60);
+          rai.facing = dx >= 0 ? 1 : -1;
+          rai.stepPhase += dt * 9.5;
+        }
+      }
+
+      // Câmera suave
+      const tcx = Math.max(0, Math.min(WORLD_W - cw, vanessa.x - cw / 2));
+      const tcy = Math.max(0, Math.min(WORLD_H - ch, vanessa.y - ch / 2));
+      state.camX += (tcx - state.camX) * 0.1;
+      state.camY += (tcy - state.camY) * 0.1;
+
+      // Coletáveis
+      for (const c of collectibles) {
+        if (c.got) continue;
+        if (Math.hypot(vanessa.x - c.x, vanessa.y - c.y) < 42) {
+          c.got = true;
+          state.collected++;
+          document.getElementById('collectCount').textContent = `${state.collected} / ${collectibles.length}`;
+          sfxCollect();
+          spawnParticles(c.x, c.y, ['💖', '✨'], 7);
+          showToast(c.speaker, c.text, 5.2);
+        }
+      }
+
+      // Destaque do botão Sentar no Banco
+      const nearBench = Math.hypot(vanessa.x - bench.x, vanessa.y - bench.y) < 155;
+      benchBtn.classList.toggle('bench-ready', nearBench && !state.sitting);
+
+      // Mostra botão da Carta perto do baú ou ao coletar tudo
+      const nearChest = Math.hypot(vanessa.x - chest.x, vanessa.y - chest.y) < 130;
+      letterBtn.classList.toggle('hidden', !(nearChest || state.collected === collectibles.length));
+
+      // Fogos perto do baú / lago
+      if (nearChest || state.collected === collectibles.length) {
+        state.fwTimer += dt;
+        if (state.fwTimer > 1.1) { state.fwTimer = 0; spawnFirework(); }
+      }
+
+      updateLocationName();
+
+      // Atualiza partículas e fogos
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 110 * dt;
+        if (p.life >= p.maxLife) state.particles.splice(i, 1);
+      }
+      for (let i = state.fireworks.length - 1; i >= 0; i--) {
+        const fw = state.fireworks[i];
+        fw.life += dt; fw.x += fw.vx * dt; fw.y += fw.vy * dt; fw.vy += 55 * dt;
+        if (fw.life >= fw.maxLife) state.fireworks.splice(i, 1);
+      }
+
+      vanessa.blush = Math.max(0, vanessa.blush - dt * 0.4);
+      rai.blush = Math.max(0, rai.blush - dt * 0.4);
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      drawWorld(now * 0.001);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // Iniciar jogo
+    document.getElementById('startBtn').addEventListener('click', () => {
+      state.started = true;
+      document.getElementById('titleScreen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('joystickWrap').classList.remove('hidden');
+      document.getElementById('actionButtons').classList.remove('hidden');
+      showToast('CASA DA VANESSA & PORTÃO', 'Arraste o analógico redondo para passear! O Raí vai te seguir por todo o caminho. ❤️', 5.5);
+    });
+  </script>
+</body>
+</html>
